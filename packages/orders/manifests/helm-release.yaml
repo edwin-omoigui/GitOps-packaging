@@ -1,0 +1,21 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: orders
+  namespace: flux-system
+  annotations:
+    # value path in the chart: image folder in this repository
+    packaging.example.com/images: |
+      image: orders-api
+spec:
+  interval: 10m
+  releaseName: orders
+  targetNamespace: orders
+  serviceAccountName: orders
+  chartRef:
+    kind: OCIRepository
+    name: orders-chart
+  valuesFrom:
+    - kind: ConfigMap
+      name: orders-settings
+      valuesKey: values.yaml

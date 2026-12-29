@@ -1,0 +1,13 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: orders-chart
+  namespace: flux-system
+  annotations:
+    # The build fills in the url, tag and digest of this chart.
+    packaging.example.com/chart: orders
+spec:
+  interval: 10m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy

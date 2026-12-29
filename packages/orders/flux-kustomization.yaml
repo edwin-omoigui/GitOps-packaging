@@ -1,0 +1,17 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: orders
+  namespace: flux-system
+spec:
+  interval: 10m
+  prune: true
+  wait: true
+  path: ./manifests
+  sourceRef:
+    kind: OCIRepository
+    name: orders
+  serviceAccountName: orders
+  # Startup order only. What gets installed is decided by "requires" in package.yaml.
+  dependsOn:
+    - name: postgres

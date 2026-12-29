@@ -1,0 +1,21 @@
+apiVersion: packaging.example.com/v1alpha1
+kind: Package
+metadata:
+  name: orders
+spec:
+  # The build fills in the version, repository and digest.
+  version: 0.0.0
+  deployment:
+    repository: oci://registry.example.com/demo/flux/edge/orders
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    entrypoint: manifests
+  requires:
+    # A capability, not a package name. Any package that provides it will do.
+    - name: database
+      range: "^16.0.0"
+  configuration:
+    - name: settings
+      schema: configuration/settings.schema.json
+      target:
+        name: orders-settings
+        key: values.yaml

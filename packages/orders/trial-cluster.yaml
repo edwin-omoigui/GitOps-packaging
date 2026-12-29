@@ -1,0 +1,15 @@
+# Solved during every edge build of this package, so a release that nobody
+# could install is caught before it is published.
+apiVersion: packaging.example.com/v1alpha1
+kind: ClusterDefinition
+metadata:
+  name: orders-trial
+spec:
+  sources:
+    - name: this-repository
+      kind: PackageRegistry
+      url: ./packages
+  requires:
+    - name: orders
+      range: "*"
+      includePrerelease: true

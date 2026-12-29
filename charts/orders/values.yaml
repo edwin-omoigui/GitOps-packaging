@@ -1,0 +1,11 @@
+replicas: 1
+logLevel: info
+
+database:
+  host: postgres.database.svc.cluster.local
+
+# The package supplies these, so a new image never needs a new chart.
+image:
+  repository: ""
+  tag: ""
+  digest: ""

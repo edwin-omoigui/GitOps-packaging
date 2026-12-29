@@ -1,0 +1,9 @@
+# Only the first stage chooses versions. The others receive a lock that the
+# stage before them has already run.
+stages:
+  - name: dev
+  - name: staging
+    from: dev
+  - name: production
+    from: staging
+    approval: true

@@ -1,0 +1,13 @@
+apiVersion: packaging.example.com/v1alpha1
+kind: ClusterDefinition
+metadata:
+  name: demo
+spec:
+  sources:
+    - name: edge
+      kind: PackageRegistry
+      url: oci://registry.example.com/demo/packages/edge
+  requires:
+    # postgres is not listed. It is selected because orders needs a database.
+    - name: orders
+      range: "^1.0.0"

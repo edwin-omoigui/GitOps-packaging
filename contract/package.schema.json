@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Package",
+  "description": "What a package is called, what it needs, what it offers and how it is deployed.",
+  "type": "object",
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": { "const": "packaging.example.com/v1alpha1" },
+    "kind": { "const": "Package" },
+    "metadata": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": { "name": { "$ref": "#/$defs/name" } }
+    },
+    "spec": {
+      "type": "object",
+      "required": ["version", "deployment"],
+      "additionalProperties": false,
+      "properties": {
+        "version": { "type": "string", "maxLength": 128 },
+        "deployment": {
+          "type": "object",
+          "required": ["repository", "digest", "entrypoint"],
+          "additionalProperties": false,
+          "properties": {
+            "repository": { "type": "string", "pattern": "^oci://" },
+            "digest": { "$ref": "#/$defs/digest" },
+            "entrypoint": { "$ref": "#/$defs/name" }
+          }
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "range"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "$ref": "#/$defs/name" },
+              "range": { "type": "string", "minLength": 1 },
+              "includePrerelease": { "type": "boolean" },
+              "optional": { "type": "boolean" }
+            }
+          }
+        },
+        "provides": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "version"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "$ref": "#/$defs/name" },
+              "version": { "type": "string" }
+            }
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "$ref": "#/$defs/name" },
+              "versionRange": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "configuration": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "schema", "target"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "$ref": "#/$defs/name" },
+              "schema": { "type": "string", "pattern": "^configuration/[a-z0-9-]+\\.schema\\.json$" },
+              "target": {
+                "description": "The ConfigMap key that receives the merged values.",
+                "type": "object",
+                "required": ["name", "key"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "$ref": "#/$defs/name" },
+                  "key": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "maxLength": 63, "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$" },
+    "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+  }
+}

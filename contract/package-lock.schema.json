@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PackageLock",
+  "description": "The exact packages a cluster runs. The solver writes it and people review it.",
+  "type": "object",
+  "required": ["apiVersion", "kind", "spec"],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": { "const": "packaging.example.com/v1alpha1" },
+    "kind": { "const": "PackageLock" },
+    "spec": {
+      "type": "object",
+      "required": ["sourceHash", "packages"],
+      "additionalProperties": false,
+      "properties": {
+        "sourceHash": {
+          "description": "Hash of the cluster definition this lock was solved from.",
+          "$ref": "#/$defs/digest"
+        },
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "version", "source", "content", "provides", "requires", "conflicts"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "version": { "type": "string" },
+              "source": { "type": "string", "pattern": "^oci://.+@sha256:[0-9a-f]{64}$" },
+              "content": {
+                "type": "object",
+                "required": ["digest"],
+                "additionalProperties": false,
+                "properties": { "digest": { "$ref": "#/$defs/digest" } }
+              },
+              "provides": { "type": "array" },
+              "requires": { "type": "array" },
+              "conflicts": { "type": "array" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+  }
+}

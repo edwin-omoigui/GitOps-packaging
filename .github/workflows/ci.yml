@@ -1,0 +1,106 @@
+# How a change becomes a published package:
+#
+#   image, chart --> package --> publish --> ci-gate
+#   tests ------------------------^
+#
+# Pull requests run every job, but publish only verifies.
+# Make ci-gate the one required check of your main branch.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master, "release/*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image-orders-api:
+    uses: ./.github/workflows/build.yml
+    with:
+      kind: image
+      name: orders-api
+    secrets:
+      SEAL_KEY: ${{ secrets.SEAL_KEY }}
+
+  chart-orders:
+    uses: ./.github/workflows/build.yml
+    with:
+      kind: chart
+      name: orders
+    secrets:
+      SEAL_KEY: ${{ secrets.SEAL_KEY }}
+
+  package-postgres:
+    uses: ./.github/workflows/build.yml
+    with:
+      kind: package
+      name: postgres
+    secrets:
+      SEAL_KEY: ${{ secrets.SEAL_KEY }}
+
+  package-orders:
+    needs: [image-orders-api, chart-orders]
+    uses: ./.github/workflows/build.yml
+    with:
+      kind: package
+      name: orders
+      references: |
+        ${{ needs.image-orders-api.outputs.reference }}
+        ${{ needs.chart-orders.outputs.reference }}
+    secrets:
+      SEAL_KEY: ${{ secrets.SEAL_KEY }}
+
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: python -m pytest
+
+  publish:
+    needs: [tests, image-orders-api, chart-orders, package-postgres, package-orders]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: handoff-*
+          merge-multiple: true
+          path: out/handoffs/${{ github.run_id }}
+      - run: python -m pipeline publish
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          SEAL_KEY: ${{ secrets.SEAL_KEY }}
+      # The registry is a folder in this sample, so keep it where you can look at it.
+      - if: ${{ github.event_name == 'push' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: registry
+          path: out/registry
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  ci-gate:
+    if: ${{ always() }}
+    needs: [tests, image-orders-api, chart-orders, package-postgres, package-orders, publish]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: python -m pipeline gate
+        env:
+          NEEDS: ${{ toJSON(needs) }}

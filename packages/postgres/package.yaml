@@ -1,0 +1,15 @@
+apiVersion: packaging.example.com/v1alpha1
+kind: Package
+metadata:
+  name: postgres
+spec:
+  # The build fills in the version, repository and digest.
+  version: 0.0.0
+  deployment:
+    repository: oci://registry.example.com/demo/flux/edge/postgres
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    entrypoint: manifests
+  provides:
+    # The version of the capability, which is not the version of this package.
+    - name: database
+      version: 16.2.0

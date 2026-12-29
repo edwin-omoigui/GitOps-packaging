@@ -1,0 +1,2 @@
+# Line endings change digests, so every checkout uses the same ones.
+* text=auto eol=lf
